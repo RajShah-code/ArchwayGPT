@@ -12,11 +12,19 @@ const useAuthStore = create((set) => ({
     localStorage.removeItem('token');
     set({ user: null, isAuthenticated: false, token: null });
   },
-  checkAuth: () => {
-    // In a real app, this would verify the token with the backend
+  checkAuth: async () => {
     const token = localStorage.getItem('token');
     if (token) {
-      set({ isAuthenticated: true, token });
+      try {
+        const { default: api } = await import('../api/axios');
+        const res = await api.get('/auth/profile');
+        set({ user: res.data, isAuthenticated: true, token });
+      } catch {
+        localStorage.removeItem('token');
+        set({ user: null, isAuthenticated: false, token: null });
+      }
+    } else {
+      set({ user: null, isAuthenticated: false, token: null });
     }
   }
 }));

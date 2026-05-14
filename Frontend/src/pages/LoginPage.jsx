@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import useAuthStore from '../context/authStore';
+import api from '../api/axios';
 
 const LoginPage = () => {
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -14,22 +15,23 @@ const LoginPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !password) {
+    if (!username || !password) {
       toast.error('Please fill in all fields');
       return;
     }
 
     setIsLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const response = await api.post('/auth/login', {
+        username,
+        password
+      });
       
-      // Mock login success
-      login({ id: 1, name: 'Demo User', email }, 'mock-jwt-token');
+      login(response.data.user, response.data.token);
       toast.success('Welcome back!');
       navigate('/chat');
-    } catch {
-      toast.error('Invalid credentials');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Invalid credentials');
     } finally {
       setIsLoading(false);
     }
@@ -55,17 +57,17 @@ const LoginPage = () => {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">Email address</label>
+            <label className="block text-sm font-medium text-gray-300 mb-1.5">Username</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-500">
-                <i className="fa-regular fa-envelope"></i>
+                <i className="fa-regular fa-user"></i>
               </div>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
-                placeholder="name@company.com"
+                placeholder="johndoe"
               />
             </div>
           </div>

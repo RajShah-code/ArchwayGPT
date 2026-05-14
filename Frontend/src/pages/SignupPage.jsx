@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import api from '../api/axios';
 
 const SignupPage = () => {
   const [name, setName] = useState('');
@@ -26,13 +27,17 @@ const SignupPage = () => {
 
     setIsLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await api.post('/auth/register', {
+        username: name,
+        email,
+        password,
+        passwordConfirm: confirmPassword
+      });
       
       toast.success('Account created successfully!');
       navigate('/login');
-    } catch {
-      toast.error('Failed to create account');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to create account');
     } finally {
       setIsLoading(false);
     }

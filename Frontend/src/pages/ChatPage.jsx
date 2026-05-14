@@ -5,13 +5,14 @@ import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../context/authStore';
 import useChatStore from '../context/chatStore';
 import { toast } from 'react-hot-toast';
+import api from '../api/axios';
 
 const ChatPage = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [inputMessage, setInputMessage] = useState('');
   const messagesEndRef = useRef(null);
   const { logout, user } = useAuthStore();
-  const { messages, addMessage, isGenerating, setIsGenerating, threads, addThread, activeThreadId, setActiveThread } = useChatStore();
+  const { messages, addMessage, isGenerating, setIsGenerating, threads, addThread, setThreads, setMessages, activeThreadId, setActiveThread } = useChatStore();
   const navigate = useNavigate();
 
   const scrollToBottom = () => {
@@ -22,15 +23,48 @@ const ChatPage = () => {
     scrollToBottom();
   }, [messages, isGenerating]);
 
-  // Initial mockup threads
+  // Fetch threads on mount
   useEffect(() => {
-    if (threads.length === 0) {
-      addThread({ id: 1, title: 'React component design', date: 'Today' });
-      addThread({ id: 2, title: 'API integration help', date: 'Yesterday' });
-      addThread({ id: 3, title: 'Fixing authentication bugs', date: 'Previous 7 Days' });
-    }
+    const fetchThreads = async () => {
+      try {
+        const res = await api.get('/api/thread');
+        // Group by date or just map directly (mock date for now)
+        const mappedThreads = res.data.map(t => ({
+          id: t.threadId,
+          title: t.title,
+          date: new Date(t.updatedAt).toDateString() === new Date().toDateString() ? 'Today' : 'Previous'
+        }));
+        setThreads(mappedThreads);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    fetchThreads();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Fetch messages when activeThreadId changes
+  useEffect(() => {
+    if (!activeThreadId) {
+      setMessages([]);
+      return;
+    }
+    const fetchMessages = async () => {
+      try {
+        const res = await api.get(`/api/thread/${activeThreadId}`);
+        const mappedMessages = res.data.map((msg, idx) => ({
+          id: idx.toString(),
+          role: msg.role,
+          content: msg.content,
+          timestamp: new Date().toISOString() // Assuming the schema doesn't have individual message timestamps
+        }));
+        setMessages(mappedMessages);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    fetchMessages();
+  }, [activeThreadId, setMessages]);
 
   const handleLogout = () => {
     logout();
@@ -54,16 +88,34 @@ const ChatPage = () => {
 
     setIsGenerating(true);
 
-    // Simulate API delay
-    setTimeout(() => {
+    try {
+      const res = await api.post('/api/chat', {
+        threadId: activeThreadId, // Can be null for new threads
+        message: userMsg
+      });
+
+      // Update active thread if it's a new thread
+      if (!activeThreadId && res.data.threadId) {
+        setActiveThread(res.data.threadId);
+        addThread({
+          id: res.data.threadId,
+          title: userMsg,
+          date: 'Today'
+        });
+      }
+
       addMessage({
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: `I am a simulated AI response. You asked: "${userMsg}". \n\nHere is some example code:\n\`\`\`javascript\nconst hello = "world";\nconsole.log(hello);\n\`\`\`\n\nThis is just a frontend demo. The backend will provide the real responses.`,
+        content: res.data.reply,
         timestamp: new Date().toISOString()
       });
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to get response');
+    } finally {
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   const handleKeyDown = (e) => {
