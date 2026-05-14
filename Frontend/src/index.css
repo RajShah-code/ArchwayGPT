@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --color-ai-primary: #6366f1;
+  --color-ai-secondary: #8b5cf6;
+  --color-ai-bg: #0f1117;
+  --color-ai-card: #1e2028;
+  --color-ai-text: #f3f4f6;
+  --color-ai-muted: #9ca3af;
+  --color-ai-border: #2d303e;
+}
+
+@layer base {
+  body {
+    @apply bg-[var(--color-ai-bg)] text-[var(--color-ai-text)] antialiased min-h-screen selection:bg-[var(--color-ai-primary)] selection:text-white;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-white/10 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-white/20;
+}
