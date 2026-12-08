@@ -23,6 +23,27 @@ const chatLimiter = rateLimit({
     message: { error: "You're sending messages too quickly. Wait a minute and try again." },
 });
 
+// What users see when the model provider fails. Nothing is saved in these
+// cases, so the client can safely retry.
+const AI_FAILURES = {
+    quota: {
+        status: 503,
+        error: "The AI service has reached its usage limit, so replies are unavailable right now. Try again later.",
+    },
+    timeout: {
+        status: 504,
+        error: "The assistant took too long to answer. Try again.",
+    },
+    config: {
+        status: 503,
+        error: "The AI service isn't configured correctly. Replies are unavailable until it's fixed.",
+    },
+    upstream: {
+        status: 502,
+        error: "The assistant couldn't respond right now. Try again in a moment.",
+    },
+};
+
 const makeTitle = (message) => {
     const singleLine = message.replace(/\s+/g, " ").trim();
     return singleLine.length > MAX_TITLE_LENGTH
@@ -123,9 +144,8 @@ router.post("/chat", chatLimiter, async (req, res) => {
             assistantReply = await getAIResponse(thread.messages);
         } catch (err) {
             console.error("AI request failed:", err.message);
-            return res
-                .status(502)
-                .json({ error: "The assistant couldn't respond right now. Try again in a moment." });
+            const { status, error } = AI_FAILURES[err.code] || AI_FAILURES.upstream;
+            return res.status(status).json({ error });
         }
 
         thread.messages.push({ role: "assistant", content: assistantReply });
