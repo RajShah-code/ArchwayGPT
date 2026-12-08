@@ -1,9 +1,9 @@
-import express from "express";
 import "dotenv/config";
+import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import mongoose from "mongoose";
 import passport from "passport";
-import { getAIResponse } from "./Utils/AI.js";
 import "./Utils/auth.js";
 import chatRoutes from "./Routes/chat.js";
 import userRoutes from "./Routes/user.js";
@@ -11,16 +11,50 @@ import userRoutes from "./Routes/user.js";
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-app.use(express.json());
-app.use(cors({
-  origin: process.env.CLIENT_URL,
-  credentials: true
-}));
+// Hosting platforms (Render, Railway) sit behind one proxy; needed for
+// accurate client IPs in rate limiting.
+app.set("trust proxy", 1);
+
+app.use(helmet());
+app.use(express.json({ limit: "100kb" }));
+// CLIENT_URL may hold several comma-separated origins. Trailing slashes are
+// stripped because browsers send the Origin header without one.
+const allowedOrigins = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map((url) => url.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+if (process.env.NODE_ENV !== "production") {
+    allowedOrigins.push("http://localhost:5173");
+}
+
+app.use(
+    cors({
+        origin: allowedOrigins,
+        credentials: true,
+    })
+);
 
 app.use(passport.initialize());
 
+app.get("/health", (req, res) => res.json({ status: "ok" }));
 app.use("/api", chatRoutes);
 app.use("/auth", userRoutes);
+
+app.use((req, res) => {
+    res.status(404).json({ error: "Not found" });
+});
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+    if (err?.type === "entity.parse.failed") {
+        return res.status(400).json({ error: "Invalid JSON body" });
+    }
+    if (err?.type === "entity.too.large") {
+        return res.status(413).json({ error: "Request is too large" });
+    }
+    console.error(err);
+    res.status(500).json({ error: "Something went wrong" });
+});
 
 async function startServer() {
     try {
@@ -43,13 +77,3 @@ async function startServer() {
 }
 
 startServer();
-
-app.post("/test", async (req, res) => {
-    try {
-        const reply = await getAIResponse("Exaplain the time complexity concept?");
-        res.json({ reply });
-    } catch (err) {
-        const message = err?.message || "Failed to generate response.";
-        res.status(500).json({ error: message });
-    }
-});

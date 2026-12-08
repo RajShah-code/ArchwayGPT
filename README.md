@@ -47,7 +47,7 @@
 
 ## 📖 Project Overview
 
-**ArchwayGPT** is a comprehensive AI-powered chat application that combines cutting-edge frontend technologies with a robust backend infrastructure. The application leverages the Hugging Face Inference API to provide intelligent AI responses through the Mistral-7B model.
+**ArchwayGPT** is a comprehensive AI-powered chat application that combines cutting-edge frontend technologies with a robust backend infrastructure. The application leverages the Hugging Face Inference API to provide intelligent AI responses through an open chat model (Llama 3.1 8B Instruct by default, configurable with `HF_MODEL`).
 
 The platform enables users to:
 - Create and manage multiple chat threads
@@ -85,7 +85,7 @@ The platform enables users to:
 
 ### 🧠 **AI Integration**
 - ✅ Hugging Face API integration
-- ✅ Mistral-7B-Instruct model powered responses
+- ✅ Responses from any Hugging Face router chat model (default: Llama 3.1 8B Instruct)
 - ✅ Context-aware AI responses
 - ✅ Error handling and graceful fallbacks
 
@@ -297,7 +297,7 @@ ArchwayGPT/
 │  │  MongoDB Atlas       │        │  Hugging Face API        │  │
 │  │  (Cloud Database)    │        │  (AI Inference)          │  │
 │  │                      │        │                          │  │
-│  │ Users Collection     │        │ Mistral-7B Model         │  │
+│  │ Users Collection     │        │ Llama 3.1 8B (HF_MODEL)  │  │
 │  │ Threads Collection   │        │ Chat Completions         │  │
 │  └──────────────────────┘        └──────────────────────────┘  │
 │                                                                   │
@@ -320,7 +320,7 @@ ArchwayGPT/
    ↓
 4. AI Integration (Utils/AI.js)
    ├─ Calls Hugging Face API
-   ├─ Sends message to Mistral-7B model
+   ├─ Sends recent thread history to the chat model
    ├─ Receives AI response
    ↓
 5. Backend Response Handler
@@ -386,6 +386,7 @@ JWT_SECRET=your_jwt_secret
 
 # Hugging Face API
 HF_TOKEN=your_huggingface_token
+HF_MODEL=meta-llama/Llama-3.1-8B-Instruct
 
 # Server Port
 PORT=8080
@@ -450,6 +451,7 @@ http://localhost:5173
 | `MONGODB_PASSWORD` | String | ✅ Yes | MongoDB password for authentication |
 | `JWT_SECRET` | String | ✅ Yes | Secret key for JWT token signing (min 32 chars recommended) |
 | `HF_TOKEN` | String | ✅ Yes | Hugging Face API token for AI inference |
+| `HF_MODEL` | String | ❌ No | Chat model on the Hugging Face router (defaults to `meta-llama/Llama-3.1-8B-Instruct`) |
 | `PORT` | Number | ❌ No | Server port (defaults to 8080) |
 
 #### **Example `.env` File:**
@@ -459,6 +461,7 @@ MONGODB_USERNAME=your_db_user
 MONGODB_PASSWORD=your_db_password
 JWT_SECRET=your_jwt_secret
 HF_TOKEN=your_huggingface_token
+HF_MODEL=meta-llama/Llama-3.1-8B-Instruct
 PORT=8080
 ```
 
@@ -1798,7 +1801,7 @@ With the condition:
 
 ### **Acknowledgments**
 
-- **Hugging Face** - For the amazing Mistral-7B model and inference API
+- **Hugging Face** - For the open models and inference API
 - **MongoDB Atlas** - For reliable cloud database hosting
 - **Open Source Community** - For all the fantastic libraries used
 

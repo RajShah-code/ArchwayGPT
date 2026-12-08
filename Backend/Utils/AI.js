@@ -1,46 +1,48 @@
-import dotenv from "dotenv";
-
-dotenv.config();
+// Any chat model served by the Hugging Face router. Override with HF_MODEL.
+const MODEL = process.env.HF_MODEL || "meta-llama/Llama-3.1-8B-Instruct";
+const MAX_HISTORY_MESSAGES = 12;
 
 async function query(data) {
-    if (typeof fetch !== "function") {
-        throw new Error("Global fetch is not available. Use Node 18+.");
-    }
     if (!process.env.HF_TOKEN) {
         throw new Error("HF_TOKEN is not set.");
     }
 
-    const response = await fetch(
-        "https://router.huggingface.co/v1/chat/completions",
-        {
-            headers: {
-                Authorization: `Bearer ${process.env.HF_TOKEN}`,
-                "Content-Type": "application/json",
-            },
-            method: "POST",
-            body: JSON.stringify(data),
-        }
-    );
+    const response = await fetch("https://router.huggingface.co/v1/chat/completions", {
+        headers: {
+            Authorization: `Bearer ${process.env.HF_TOKEN}`,
+            "Content-Type": "application/json",
+        },
+        method: "POST",
+        body: JSON.stringify(data),
+    });
 
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-        const message =
-            result?.error?.message || `HF API error (${response.status})`;
+        const message = result?.error?.message || `HF API error (${response.status})`;
         throw new Error(message);
     }
 
     return result;
 }
 
-export async function getAIResponse(prompt) {
+/**
+ * Sends the recent conversation to the model so it can answer with context.
+ * `history` is an array of { role: "user" | "assistant", content } ending
+ * with the user's latest message.
+ */
+export async function getAIResponse(history) {
+    let messages = history
+        .slice(-MAX_HISTORY_MESSAGES)
+        .map(({ role, content }) => ({ role, content }));
+
+    // Chat templates expect the conversation to start with a user turn.
+    while (messages.length && messages[0].role !== "user") {
+        messages = messages.slice(1);
+    }
+
     const response = await query({
-        messages: [
-            {
-                role: "user",
-                content: prompt,
-            },
-        ],
-        model: "mistralai/Mistral-7B-Instruct-v0.2:featherless-ai",
+        messages,
+        model: MODEL,
         max_tokens: 2048,
     });
 
