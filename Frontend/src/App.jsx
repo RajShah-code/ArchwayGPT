@@ -6,6 +6,24 @@ import NotFoundPage from './pages/NotFoundPage';
 import ProtectedRoute, { GuestRoute } from './routes/ProtectedRoute';
 import useAuthStore from './context/authStore';
 import { ArchMark } from './components/ArchMark';
+import useServerStatus from './context/serverStatusStore';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+
+// Shown while the first API call is slow because the server is starting up.
+const WakingBanner = () => {
+  const waking = useServerStatus((s) => s.waking);
+  return (
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+      {waking && (
+        <p className="animate-fade-up flex items-center gap-2.5 rounded-[10px] bg-ink px-3.5 py-2.5 text-[0.875rem] text-paper shadow-[var(--shadow-lift)]">
+          <ArchMark className="size-4 shrink-0 animate-pulse-soft" />
+          Waking up the server, this can take up to a minute.
+        </p>
+      )}
+    </div>
+  );
+};
 
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
@@ -25,10 +43,24 @@ function App() {
     checkAuth().finally(() => setIsInitializing(false));
   }, [checkAuth]);
 
-  if (isInitializing) return <Splash />;
+  // Start waking a sleeping server as soon as the page opens, so it is likely
+  // ready by the time someone signs up or logs in. Failures don't matter here.
+  useEffect(() => {
+    fetch(`${API_URL}/api/health`).catch(() => {});
+  }, []);
+
+  if (isInitializing) {
+    return (
+      <>
+        <WakingBanner />
+        <Splash />
+      </>
+    );
+  }
 
   return (
     <Router>
+      <WakingBanner />
       <Toaster
         position="top-center"
         toastOptions={{

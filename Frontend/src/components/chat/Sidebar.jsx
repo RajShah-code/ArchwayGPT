@@ -9,6 +9,7 @@ import {
   SignOut,
   UserMinus,
   CaretUpDown,
+  GithubLogo,
 } from '@phosphor-icons/react';
 import { Wordmark } from '../ArchMark';
 import { Button } from '../ui';
@@ -326,6 +327,14 @@ export default function Sidebar({ activeThreadId, open, onClose, loadError }) {
         </nav>
 
         <div className="border-t border-line p-2">
+          <a
+            href="https://github.com/RajShah-code/ArchwayGPT"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-1 flex items-center gap-2 rounded-[var(--radius-control)] px-3 py-1.5 text-[0.8rem] text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink"
+          >
+            <GithubLogo size={15} /> Source on GitHub
+          </a>
           <AccountMenu />
         </div>
       </aside>

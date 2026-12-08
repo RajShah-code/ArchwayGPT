@@ -37,6 +37,12 @@ app.use(
 app.use(passport.initialize());
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
+// Registered before the /api router, which requires a token. Reports the
+// database connection without calling the AI model, so it is cheap to poll.
+app.get("/api/health", (req, res) => {
+    const db = mongoose.connection.readyState === 1 ? "connected" : "disconnected";
+    res.json({ status: "ok", db });
+});
 app.use("/api", chatRoutes);
 app.use("/auth", userRoutes);
 

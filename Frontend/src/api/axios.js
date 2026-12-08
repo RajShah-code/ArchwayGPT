@@ -1,5 +1,6 @@
 import axios from 'axios';
 import useAuthStore from '../context/authStore';
+import { requestStarted, requestFinished } from '../context/serverStatusStore';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080',
@@ -9,6 +10,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  requestStarted();
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -20,8 +22,12 @@ api.interceptors.request.use((config) => {
 // them to the login screen. Login itself returns 401 for wrong passwords, so
 // it's excluded.
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    requestFinished(true);
+    return response;
+  },
   (error) => {
+    requestFinished(Boolean(error.response));
     const url = error.config?.url || '';
     if (error.response?.status === 401 && !url.startsWith('/auth/login')) {
       useAuthStore.getState().logout();

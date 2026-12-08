@@ -215,7 +215,7 @@ const LandingPage = () => {
           <a
             href="https://github.com/RajShah-code/ArchwayGPT"
             target="_blank"
-            rel="noreferrer noopener"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-md text-ink-soft transition-colors hover:text-ink"
           >
             <GithubLogo size={16} /> Source on GitHub
