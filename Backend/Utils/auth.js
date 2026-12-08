@@ -6,6 +6,11 @@ import jwt from "jsonwebtoken";
 
 const ExtractJwt = JwtStrategy.ExtractJwt;
 
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+    throw new Error("JWT_SECRET is not set.");
+}
+
 const localStrategy = new LocalStrategy.Strategy(
     {
         usernameField: "username",
@@ -33,7 +38,7 @@ const localStrategy = new LocalStrategy.Strategy(
 const jwtStrategy = new JwtStrategy.Strategy(
     {
         jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-        secretOrKey: process.env.JWT_SECRET || "your-secret-key"
+        secretOrKey: JWT_SECRET
     },
     async (payload, done) => {
         try {
@@ -54,7 +59,7 @@ passport.use("jwt", jwtStrategy);
 export const generateToken = (userId) => {
     return jwt.sign(
         { id: userId },
-        process.env.JWT_SECRET || "your-secret-key",
+        JWT_SECRET,
         { expiresIn: "7d" }
     );
 };

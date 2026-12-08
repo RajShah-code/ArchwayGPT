@@ -378,14 +378,14 @@ touch .env
 ```env
 # MongoDB Configuration
 MONGODB_URI=your_mongodb_connection_string
-MONGODB_USERNAME=your_mongodb_username
-MONGODB_PASSWORD=your_mongodb_password
+MONGODB_USERNAME=your_db_user
+MONGODB_PASSWORD=your_db_password
 
 # JWT Configuration
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+JWT_SECRET=your_jwt_secret
 
 # Hugging Face API
-HF_TOKEN=your_hugging_face_api_token
+HF_TOKEN=your_huggingface_token
 
 # Server Port
 PORT=8080
@@ -454,11 +454,11 @@ http://localhost:5173
 
 #### **Example `.env` File:**
 ```env
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/?ssl=true&authSource=admin
-MONGODB_USERNAME=shahrajshahraj6_db_user
-MONGODB_PASSWORD=Prh3QAL27wcUNt1u
-JWT_SECRET=your-production-secret-key-with-good-entropy
-HF_TOKEN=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
+MONGODB_URI=your_mongodb_connection_string
+MONGODB_USERNAME=your_db_user
+MONGODB_PASSWORD=your_db_password
+JWT_SECRET=your_jwt_secret
+HF_TOKEN=your_huggingface_token
 PORT=8080
 ```
 
@@ -1283,7 +1283,7 @@ if (!username || !password) {
 
 ```javascript
 // MongoDB with authentication
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/?ssl=true
+MONGODB_URI=your_mongodb_connection_string
 
 // Query parameterization (Mongoose does this automatically)
 const user = await User.findOne({ username });  // Safe
@@ -1428,8 +1428,8 @@ build/
    - Add all environment variables:
      ```
      MONGODB_URI=your_mongodb_connection_string
-     JWT_SECRET=your-production-secret-key
-     HF_TOKEN=your_hugging_face_token
+     JWT_SECRET=your_jwt_secret
+     HF_TOKEN=your_huggingface_token
      PORT=8080
      ```
 
@@ -1458,8 +1458,8 @@ build/
    - In Environment section, add:
      ```
      MONGODB_URI=your_mongodb_connection_string
-     JWT_SECRET=your-production-secret-key
-     HF_TOKEN=your_hugging_face_token
+     JWT_SECRET=your_jwt_secret
+     HF_TOKEN=your_huggingface_token
      ```
 
 5. **Deploy**
