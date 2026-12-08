@@ -1,4 +1,5 @@
 import "dotenv/config";
+import dns from "node:dns";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -7,6 +8,23 @@ import passport from "passport";
 import "./Utils/auth.js";
 import chatRoutes from "./Routes/chat.js";
 import userRoutes from "./Routes/user.js";
+
+// mongodb+srv:// URIs need an SRV DNS lookup, which Node does with its own
+// resolver. On some Windows networks (e.g. a router that only advertises a
+// link-local IPv6 DNS server) Node ends up with just 127.0.0.1 and the lookup
+// fails with "querySrv ECONNREFUSED" even though the OS resolves it fine.
+// DNS_SERVERS (comma-separated) overrides; otherwise fall back to public
+// resolvers only when Node has nothing but loopback.
+const dnsOverride = (process.env.DNS_SERVERS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+const onlyLoopbackDns = dns
+    .getServers()
+    .every((s) => s.startsWith("127.") || s === "::1");
+if (dnsOverride.length || onlyLoopbackDns) {
+    dns.setServers(dnsOverride.length ? dnsOverride : ["1.1.1.1", "8.8.8.8"]);
+}
 
 const app = express();
 const PORT = process.env.PORT || 8080;
